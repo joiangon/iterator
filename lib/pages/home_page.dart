@@ -11,6 +11,11 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  static const String _sequentialMode = 'sequential';
+  static const String _randomMode = 'random';
+  static const String _rockGenre = 'Rock';
+  static const String _popGenre = 'Pop';
+  
   final Spotify spotify = Spotify();
   SongIterator? currentIterator;
   Song? currentSong;
@@ -23,75 +28,36 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _loadSongs() {
-    spotify.addSong(
-      Song(
-        id: "1",
-        title: "Bohemian Rhapsody",
-        artist: "Queen",
-        genre: "Rock",
-        duration: 354,
-      ),
-    );
-    spotify.addSong(
-      Song(
-        id: "2",
-        title: "Billie Jean",
-        artist: "Michael Jackson",
-        genre: "Pop",
-        duration: 294,
-      ),
-    );
-    spotify.addSong(
-      Song(
-        id: "3",
-        title: "Smells Like Teen Spirit",
-        artist: "Nirvana",
-        genre: "Rock",
-        duration: 301,
-      ),
-    );
-    spotify.addSong(
-      Song(
-        id: "4",
-        title: "Shape of You",
-        artist: "Ed Sheeran",
-        genre: "Pop",
-        duration: 240,
-      ),
-    );
-    spotify.addSong(
-      Song(
-        id: "5",
-        title: "Thunderstruck",
-        artist: "AC/DC",
-        genre: "Rock",
-        duration: 290,
-      ),
-    );
+    final songs = [
+      ("1", "Bohemian Rhapsody", "Queen", _rockGenre, 354),
+      ("2", "Billie Jean", "Michael Jackson", _popGenre, 294),
+      ("3", "Smells Like Teen Spirit", "Nirvana", _rockGenre, 301),
+      ("4", "Shape of You", "Ed Sheeran", _popGenre, 240),
+      ("5", "Thunderstruck", "AC/DC", _rockGenre, 290),
+    ];
+    
+    for (final (id, title, artist, genre, duration) in songs) {
+      spotify.addSong(Song(id: id, title: title, artist: artist, genre: genre, duration: duration));
+    }
   }
 
-  void _playSequential() {
+  void _setMode(String mode) {
     setState(() {
-      currentIterator = spotify.createSequentialIterator();
+      selectedMode = mode;
       currentSong = null;
-      selectedMode = 'sequential';
+      currentIterator = _createIterator(mode);
     });
   }
-
-  void _playRandom() {
-    setState(() {
-      currentIterator = spotify.createRandomIterator();
-      currentSong = null;
-      selectedMode = 'random';
-    });
-  }
-
-  void _playByGenre(String genre) {
-    setState(() {
-      currentIterator = spotify.createGenreIterator(genre);
-      currentSong = null;
-      selectedMode = genre;
-    });
+  
+  SongIterator _createIterator(String mode) {
+    switch (mode) {
+      case _sequentialMode:
+        return spotify.createSequentialIterator();
+      case _randomMode:
+        return spotify.createRandomIterator();
+      default:
+        return spotify.createGenreIterator(mode);
+    }
   }
 
   void _nextSong() {
@@ -106,6 +72,25 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  void _restartPlaylist() {
+    if (selectedMode != null) {
+      setState(() {
+        currentIterator = _createIterator(selectedMode!);
+        currentSong = null;
+      });
+    }
+  }
+
+  Widget _buildModeButton(String mode, String text) {
+    return ElevatedButton(
+      onPressed: () => _setMode(mode),
+      style: selectedMode == mode
+          ? ElevatedButton.styleFrom(backgroundColor: Colors.blue.shade200)
+          : null,
+      child: Text(text),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -117,53 +102,27 @@ class _HomePageState extends State<HomePage> {
             Center(
               child: Column(
                 children: [
-                  ElevatedButton(
-                    onPressed: _playSequential,
-                    style:
-                        selectedMode == 'sequential'
-                            ? ElevatedButton.styleFrom(
-                              backgroundColor: Colors.blue.shade200,
-                            )
-                            : null,
-                    child: const Text("Modo Secuencial"),
-                  ),
-                  ElevatedButton(
-                    onPressed: _playRandom,
-                    style:
-                        selectedMode == 'random'
-                            ? ElevatedButton.styleFrom(
-                              backgroundColor: Colors.blue.shade200,
-                            )
-                            : null,
-                    child: const Text("Modo Aleatorio"),
-                  ),
-                  ElevatedButton(
-                    onPressed: () => _playByGenre("Rock"),
-                    style:
-                        selectedMode == 'Rock'
-                            ? ElevatedButton.styleFrom(
-                              backgroundColor: Colors.blue.shade200,
-                            )
-                            : null,
-                    child: const Text("Modo por Género: Rock"),
-                  ),
-                  ElevatedButton(
-                    onPressed: () => _playByGenre("Pop"),
-                    style:
-                        selectedMode == 'Pop'
-                            ? ElevatedButton.styleFrom(
-                              backgroundColor: Colors.blue.shade200,
-                            )
-                            : null,
-                    child: const Text("Modo por Género: Pop"),
-                  ),
+                  _buildModeButton(_sequentialMode, "Modo Secuencial"),
+                  _buildModeButton(_randomMode, "Modo Aleatorio"),
+                  _buildModeButton(_rockGenre, "Modo por Género: Rock"),
+                  _buildModeButton(_popGenre, "Modo por Género: Pop"),
                 ],
               ),
             ),
             const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: _nextSong,
-              child: const Icon(Icons.skip_next),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ElevatedButton(
+                  onPressed: _restartPlaylist,
+                  child: const Icon(Icons.restart_alt),
+                ),
+                const SizedBox(width: 20),
+                ElevatedButton(
+                  onPressed: _nextSong,
+                  child: const Icon(Icons.skip_next),
+                ),
+              ],
             ),
             const SizedBox(height: 30),
             if (currentSong != null)
